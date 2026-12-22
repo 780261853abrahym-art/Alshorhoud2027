@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,7 +30,7 @@ jobs:
 
       - name: Extract unified Android project
         run: |
-          unzip -o Alshorhoud2027-Project-Unified-Test.zip -d .
+          unzip -o 'Alshorhoud2027-Project-Unified-Test(3).zip' -d .
           test -f Alshorhoud2027/settings.gradle
 
       - name: Build debug APK
