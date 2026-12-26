@@ -1,5 +1,5 @@
 
-name: Build Alshorhoud2027 APK
+name: Build Alshorhoud H APK
 
 on:
   workflow_dispatch:
@@ -28,42 +28,32 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract unified Android project
+      - name: Extract Shorhoud H project
         run: |
-          unzip -o 'Alshorhoud2027-Project-Unified-Test(3).zip' -d .
-          test -f Alshorhoud2027/settings.gradle
+          unzip -o 'Alshorhoud-H-Project-v1.1.zip' -d project
+          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Gradle settings file not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Fix Java syntax errors
+      - name: Build Shorhoud H APK
+        run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
+
+      - name: Find APK
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK not found"
+            exit 1
+          fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
 
-          p = Path("Alshorhoud2027/app/src/main/java/com/alshorhoud2027/MainActivity.java")
-          s = p.read_text(encoding="utf-8")
-
-          old1 = '            action("كشف حساب "+name,()->showSupplierStatement(id,name));\n        } } finally { c.close(); }'
-          new1 = '            action("كشف حساب "+name,()->showSupplierStatement(id,name));\n        } while(c.moveToNext()); } finally { c.close(); }'
-
-          old2 = ' ريال — "+c.getString(5)+(c.getString(6).isEmpty()?"":"\\n"+c.getString(6)),14));}}finally{c.close();}'
-          new2 = ' ريال — "+c.getString(5)+(c.getString(6).isEmpty()?"":"\\n"+c.getString(6)),14));}while(c.moveToNext());}finally{c.close();}'
-
-          if s.count(old1) != 1 or s.count(old2) != 1:
-              raise SystemExit("Source mismatch: stopping safely.")
-
-          s = s.replace(old1, new1).replace(old2, new2)
-          p.write_text(s, encoding="utf-8")
-          print("Both Java loop fixes applied.")
-
-      - name: Build debug APK
-        working-directory: Alshorhoud2027
-        run: gradle --no-daemon assembleDebug
-
-      - name: Verify APK exists
-        run: test -s Alshorhoud2027/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload test APK
+      - name: Upload Shorhoud H APK
         uses: actions/upload-artifact@v4
         with:
-          name: Alshorhoud2027-Test-APK
-          path: Alshorhoud2027/app/build/outputs/apk/debug/app-debug.apk
+          name: Alshorhoud-H-Test-APK
+          path: ${{ env.APK_PATH }}
           if-no-files-found: error
