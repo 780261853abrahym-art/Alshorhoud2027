@@ -39,21 +39,35 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Fix Java loop errors
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/alshorhoud2027/MainActivity.java"
+          s = p.read_text(encoding="utf-8")
+
+          old1 = '            action("كشف حساب "+name,()->showSupplierStatement(id,name));\n        } } finally { c.close(); }'
+          new1 = '            action("كشف حساب "+name,()->showSupplierStatement(id,name));\n        } while(c.moveToNext()); } finally { c.close(); }'
+
+          old2 = ' ريال — "+c.getString(5)+(c.getString(6).isEmpty()?"":"\\n"+c.getString(6)),14));}}finally{c.close();}'
+          new2 = ' ريال — "+c.getString(5)+(c.getString(6).isEmpty()?"":"\\n"+c.getString(6)),14));}while(c.moveToNext());}finally{c.close();}'
+
+          if s.count(old1) != 1 or s.count(old2) != 1:
+              raise SystemExit("ERROR: Source text mismatch; no changes made.")
+
+          s = s.replace(old1, new1).replace(old2, new2)
+          p.write_text(s, encoding="utf-8")
+          print("Both Java loop errors fixed.")
+          PY
+
       - name: Build Shorhoud H APK
         run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
-
-      - name: Find APK
-        run: |
-          APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
-          if [ -z "$APK" ]; then
-            echo "ERROR: APK not found"
-            exit 1
-          fi
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
 
       - name: Upload Shorhoud H APK
         uses: actions/upload-artifact@v4
         with:
           name: Alshorhoud-H-Test-APK
-          path: ${{ env.APK_PATH }}
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
